@@ -1,0 +1,1337 @@
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Análise de Provas - EEMTI José Tristão Filho</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+* { font-family: 'Plus Jakarta Sans', sans-serif; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #274469; border-radius: 3px; }
+.sidebar-item { transition: all 0.2s; }
+.sidebar-item:hover, .sidebar-item.active { background: rgba(233,91,24,0.1); color: #e95b18; }
+.card-hover { transition: transform 0.2s, box-shadow 0.2s; }
+.card-hover:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(39,68,105,0.15); }
+.fade-in { animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+.proficiency-bar { transition: width 0.8s ease; }
+.toast { position: fixed; bottom: 20px; right: 20px; padding: 12px 20px; border-radius: 12px; z-index: 9999; animation: slideIn 0.3s ease; }
+.toast-success { background: #22c55e; color: white; }
+.toast-error { background: #ef4444; color: white; }
+.toast-info { background: #3b82f6; color: white; }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.sync-btn { position: fixed; bottom: 20px; left: 20px; background: #274469; color: white; padding: 12px; border-radius: 50%; cursor: pointer; z-index: 100; box-shadow: 0 4px 12px rgba(0,0,0,0.15); transition: all 0.2s; }
+.sync-btn:hover { transform: scale(1.05); background: #1a2d47; }
+</style>
+</head>
+<body class="h-full bg-gray-50">
+
+<div id="app" class="h-full w-full overflow-auto">
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="h-full w-full flex items-center justify-center bg-gradient-to-br from-[#274469] to-[#1a2d47]">
+    <div class="bg-white rounded-2xl shadow-2xl p-10 w-full max-w-md mx-4 fade-in">
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 bg-[#274469] rounded-xl flex items-center justify-center mx-auto mb-4">
+          <i data-lucide="graduation-cap" class="w-8 h-8 text-white"></i>
+        </div>
+        <h1 class="text-xl font-bold text-[#274469]">EEMTI JOSÉ TRISTÃO FILHO</h1>
+        <p class="text-gray-500 text-sm mt-1">Sistema de Análise de Provas</p>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1" for="loginPass">Senha de Acesso</label>
+          <div class="relative">
+            <input type="password" id="loginPass" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#274469] focus:border-transparent outline-none" placeholder="Digite a senha">
+            <i data-lucide="lock" class="w-4 h-4 text-gray-400 absolute right-4 top-1/2 -translate-y-1/2"></i>
+          </div>
+        </div>
+        <p id="loginError" class="text-red-500 text-sm hidden">Senha incorreta. Tente novamente.</p>
+        <button onclick="window.attemptLogin()" class="w-full py-3 bg-[#e95b18] text-white font-semibold rounded-xl hover:bg-[#d14e10] transition-colors">Entrar</button>
+      </div>
+      <p class="text-center text-xs text-gray-400 mt-6">Desenvolvido por Rhuan Pablo R. Barboza</p>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="mainApp" class="h-full w-full hidden">
+    <div class="flex h-full">
+      <!-- SIDEBAR -->
+      <aside class="w-64 bg-[#274469] text-white flex flex-col flex-shrink-0">
+        <div class="p-5 border-b border-white/10">
+          <h2 class="font-bold text-sm leading-tight">EEMTI JOSÉ TRISTÃO FILHO</h2>
+          <p class="text-xs text-white/60 mt-1">Análise de Provas</p>
+        </div>
+        <nav class="flex-1 p-3 space-y-1">
+          <button onclick="window.navigate('dashboard')" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-white/80 active" data-nav="dashboard"> <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard </button>
+          <button onclick="window.navigate('turmas')" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-white/80" data-nav="turmas"> <i data-lucide="users" class="w-4 h-4"></i> Turmas </button>
+          <button onclick="window.navigate('relatorios')" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-white/80" data-nav="relatorios"> <i data-lucide="file-text" class="w-4 h-4"></i> Relatórios </button>
+          <button onclick="window.navigate('config')" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-white/80" data-nav="config"> <i data-lucide="settings" class="w-4 h-4"></i> Configuração </button>
+        </nav>
+        <div class="p-3 border-t border-white/10 space-y-3">
+          <div class="px-2 py-2 bg-white/10 rounded-lg">
+            <p class="text-xs text-white/60 mb-1">Desenvolvido por</p>
+            <p class="text-xs font-semibold text-white">RHUAN PABLO R. BARBOZA</p>
+            <p class="text-xs text-white/50 break-words">rhuan.barboza@prof.ce.gov.br</p>
+          </div>
+          <button onclick="window.logout()" class="sidebar-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-white/80"> <i data-lucide="log-out" class="w-4 h-4"></i> Sair </button>
+        </div>
+      </aside>
+
+      <!-- CONTENT -->
+      <main class="flex-1 overflow-auto p-6" id="mainContent">
+        <!-- Dashboard -->
+        <div id="page-dashboard" class="page fade-in">
+          <h1 class="text-2xl font-bold text-[#274469] mb-6">Dashboard</h1>
+          <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 mb-6">
+            <h3 class="font-semibold text-[#274469] mb-3">Filtros</h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <div><label class="block text-sm font-medium text-gray-700 mb-1" for="filterSerie">Série</label><select id="filterSerie" class="w-full px-3 py-2 border border-gray-200 rounded-lg" onchange="window.updateDashboard()"><option value="">Todas as Séries</option><option value="1ª série">1ª série</option><option value="2ª série">2ª série</option><option value="3ª série">3ª série</option></select></div>
+              <div><label class="block text-sm font-medium text-gray-700 mb-1" for="filterBimestre">Bimestre</label><select id="filterBimestre" class="w-full px-3 py-2 border border-gray-200 rounded-lg" onchange="window.updateDashboard()"><option value="">Todos os Bimestres</option><option value="1º Bimestre">1º Bimestre</option><option value="2º Bimestre">2º Bimestre</option><option value="3º Bimestre">3º Bimestre</option><option value="4º Bimestre">4º Bimestre</option></select></div>
+              <div><label class="block text-sm font-medium text-gray-700 mb-1" for="filterDisciplina">Disciplina</label><select id="filterDisciplina" class="w-full px-3 py-2 border border-gray-200 rounded-lg" onchange="window.updateDashboard()"><option value="">Todas as Disciplinas</option><option value="Português">Português</option><option value="Matemática">Matemática</option></select></div>
+              <div class="flex items-end"><button onclick="window.clearDashFilters()" class="w-full px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50">Limpar Filtros</button></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6" id="dashCards"></div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100"><h3 class="font-semibold text-[#274469] mb-4">Proficiência Português</h3><canvas id="chartNiveisPortugues" height="200"></canvas></div>
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100"><h3 class="font-semibold text-[#274469] mb-4">Proficiência Matemática</h3><canvas id="chartNiveisMatematica" height="200"></canvas></div>
+          </div>
+          <div class="grid grid-cols-1 gap-6 mt-6"><div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100"><h3 class="font-semibold text-[#274469] mb-4">Médias por Turma</h3><canvas id="chartTurmas" height="200"></canvas></div></div>
+          <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 mt-6">
+            <h3 class="font-semibold text-[#274469] mb-4">Evolução de Proficiência por Bimestre</h3>
+            <p class="text-sm text-gray-500 mb-4">Acompanhamento da distribuição de alunos nos níveis de proficiência ao longo dos bimestres</p>
+            <div id="proficiencyEvolutionContainer"></div>
+          </div>
+
+          <!-- GRÁFICO: Comparação de Turmas da Mesma Série por Nível -->
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-100 mt-6">
+            <h3 class="font-semibold text-[#274469] mb-2 text-base">Comparação de Turmas por Nível de Proficiência</h3>
+            <p class="text-sm text-gray-500 mb-3">Distribuição de alunos por nível de proficiência para cada turma da série selecionada</p>
+            <div class="overflow-x-auto">
+              <canvas id="chartComparacaoTurmas" height="250" style="max-height: 250px;"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Turmas -->
+        <div id="page-turmas" class="page fade-in hidden">
+          <div id="turmasListView"><div class="flex items-center justify-between mb-6"><h1 class="text-2xl font-bold text-[#274469]">Turmas</h1><button onclick="window.showCreateTurma()" class="flex items-center gap-2 px-4 py-2 bg-[#e95b18] text-white rounded-lg text-sm font-medium hover:bg-[#d14e10] transition-colors"><i data-lucide="plus" class="w-4 h-4"></i> Nova Turma</button></div><div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 mb-6"><div id="turmasGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div></div></div>
+          <div id="turmaDetailView" class="hidden"></div>
+          <div id="alunoDetailView" class="hidden"></div>
+        </div>
+
+        <!-- Relatórios -->
+        <div id="page-relatorios" class="page fade-in hidden">
+          <h1 class="text-2xl font-bold text-[#274469] mb-6">Relatórios</h1>
+          <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100"><p class="text-gray-600 mb-6">Selecione turma, bimestre e prova para gerar o relatório em PDF.</p><div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6"><div><label class="block text-sm font-medium text-gray-700 mb-2" for="relTurma">📚 Turma</label><select id="relTurma" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#e95b18] focus:border-transparent outline-none" onchange="window.loadRelBimestres()"><option value="">Selecione a turma...</option></select></div><div><label class="block text-sm font-medium text-gray-700 mb-2" for="relBimestre">📅 Bimestre</label><select id="relBimestre" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#e95b18] focus:border-transparent outline-none" onchange="window.loadRelProvas()"><option value="">Selecione o bimestre...</option></select></div><div><label class="block text-sm font-medium text-gray-700 mb-2" for="relProva">📝 Prova</label><select id="relProva" class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#e95b18] focus:border-transparent outline-none"><option value="">Selecione a prova...</option></select></div></div><div class="flex gap-3"><button onclick="window.gerarRelatorioPDF()" class="flex items-center gap-2 px-4 py-2 bg-[#274469] text-white rounded-lg text-sm font-medium hover:bg-[#1a2d47] transition-colors"><i data-lucide="download" class="w-4 h-4"></i> Gerar Relatório PDF</button><button onclick="window.limparRelatorios()" class="flex items-center gap-2 px-4 py-2 border border-gray-200 text-gray-600 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors"><i data-lucide="x" class="w-4 h-4"></i> Limpar</button></div></div>
+        </div>
+
+        <!-- Configuração -->
+        <div id="page-config" class="page fade-in hidden">
+          <h1 class="text-2xl font-bold text-[#274469] mb-6">Configuração</h1>
+          <div class="space-y-6">
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100"><h3 class="font-semibold text-[#274469] mb-4">Níveis de Proficiência</h3><p class="text-sm text-gray-500 mb-4">Configure as faixas e cores para cada nível de proficiência.</p><div id="proficiencyConfig" class="space-y-3"></div><button onclick="window.saveProfConfig()" class="mt-4 px-4 py-2 bg-[#e95b18] text-white rounded-lg text-sm font-medium hover:bg-[#d14e10]">Salvar Configuração</button></div>
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+              <h3 class="font-semibold text-[#274469] mb-4">Pesos das Questões</h3>
+              <p class="text-sm text-gray-500 mb-4">Configure o peso de cada questão para a média ponderada.</p>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div><label class="block text-sm font-medium text-gray-700 mb-1">Série</label><select id="configSerie" class="w-full px-3 py-2 border rounded-lg" onchange="window.updateConfigPesos()"><option value="">Selecione a série</option><option value="1ª série">1ª série</option><option value="2ª série">2ª série</option><option value="3ª série">3ª série</option></select></div>
+                <div><label class="block text-sm font-medium text-gray-700 mb-1">Bimestre</label><select id="configBimestre" class="w-full px-3 py-2 border rounded-lg" onchange="window.updateConfigPesos()"><option value="">Selecione o bimestre</option><option value="1º Bimestre">1º Bimestre</option><option value="2º Bimestre">2º Bimestre</option><option value="3º Bimestre">3º Bimestre</option><option value="4º Bimestre">4º Bimestre</option></select></div>
+                <div><label class="block text-sm font-medium text-gray-700 mb-1">Disciplina</label><select id="configDisciplina" class="w-full px-3 py-2 border rounded-lg" onchange="window.updateConfigPesos()"><option value="">Selecione a disciplina</option><option value="Português">Português</option><option value="Matemática">Matemática</option></select></div>
+              </div>
+              <div id="pesosConfigGrid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3 mb-4"></div>
+              <button onclick="window.savePesosConfig()" class="px-4 py-2 bg-[#e95b18] text-white rounded-lg">Salvar Pesos (aplica a todas turmas da série)</button>
+            </div>
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100"><h3 class="font-semibold text-[#274469] mb-4">Alterar Senha de Acesso</h3><p class="text-sm text-gray-500 mb-4">Defina uma nova senha para o acesso ao sistema.</p><div class="space-y-3"><div><label class="block text-sm font-medium text-gray-700 mb-2" for="senhaAtual">Senha Atual</label><input type="password" id="senhaAtual" class="w-full px-4 py-2 border border-gray-200 rounded-lg" placeholder="Digite sua senha atual"></div><div><label class="block text-sm font-medium text-gray-700 mb-2" for="senhaNova">Nova Senha</label><input type="password" id="senhaNova" class="w-full px-4 py-2 border border-gray-200 rounded-lg" placeholder="Digite a nova senha"></div><div><label class="block text-sm font-medium text-gray-700 mb-2" for="senhaConfirm">Confirmar Nova Senha</label><input type="password" id="senhaConfirm" class="w-full px-4 py-2 border border-gray-200 rounded-lg" placeholder="Confirme a nova senha"></div><button onclick="window.alterarSenha()" class="w-full px-4 py-2 bg-[#e95b18] text-white rounded-lg text-sm font-medium hover:bg-[#d14e10] transition-colors">Alterar Senha</button></div></div>
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100"><h3 class="font-semibold text-[#274469] mb-4">Créditos</h3><p class="text-sm text-gray-600"><strong>Desenvolvedor:</strong> RHUAN PABLO RODRIGUES BARBOZA</p><p class="text-sm text-gray-600"><strong>Email:</strong> rhuan.barboza@prof.ce.gov.br</p></div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- MODALS -->
+    <div id="modalOverlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"><div id="modalContent" class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 fade-in"></div></div>
+  </div>
+</div>
+
+<!-- Botão de sincronização -->
+<div class="sync-btn" onclick="window.sincronizarDados()"><i data-lucide="cloud-sync" class="w-5 h-5"></i></div>
+
+<script type="importmap">
+  {
+    "imports": {
+      "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2.39.0"
+    }
+  }
+</script>
+
+<script type="module">
+  import { createClient } from '@supabase/supabase-js';
+  
+  // ===== CONFIGURAÇÃO DO SUPABASE =====
+  const SUPABASE_URL = 'https://wqeufkfgfygcdtbjqyzz.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_x5r4pslnC8SD10DVapaK-g_YpSV_rdu';
+  
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  
+  // ===== STATE & DATA MANAGEMENT =====
+  let appState = {
+    turmas: [],
+    proficiency: [
+      { label: 'Muito Crítico', min: 0, max: 25, color: '#dc2626' },
+      { label: 'Crítico', min: 25.01, max: 50, color: '#f97316' },
+      { label: 'Intermediário', min: 50.01, max: 75, color: '#eab308' },
+      { label: 'Adequado', min: 75.01, max: 100, color: '#22c55e' }
+    ],
+    pesosPorTurma: {},
+    pesosGlobal: Array(26).fill(1),
+    senhaAcesso: 'jtf123'
+  };
+  
+  let charts = {};
+  
+  // ===== FUNÇÕES AUXILIARES =====
+  function showToast(msg, isError = false) {
+    const toast = document.createElement('div');
+    toast.className = `toast ${isError ? 'toast-error' : 'toast-success'}`;
+    toast.textContent = msg;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+  }
+  
+  window.closeModal = function() { document.getElementById('modalOverlay').classList.add('hidden'); };
+  
+  function showConfirm(msg, onConfirm) {
+    document.getElementById('modalOverlay').classList.remove('hidden');
+    document.getElementById('modalContent').innerHTML = `<h3 class="text-lg font-bold text-[#274469] mb-3">Confirmar</h3><p class="text-gray-600 mb-5">${msg}</p><div class="flex gap-3"><button onclick="window.closeModal()" class="flex-1 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50">Cancelar</button><button id="confirmBtn" class="flex-1 py-2 bg-red-500 text-white rounded-lg text-sm font-medium hover:bg-red-600">Confirmar</button></div>`;
+    document.getElementById('confirmBtn').addEventListener('click', () => { window.closeModal(); onConfirm(); });
+  }
+  
+  // ===== FUNÇÕES DE CÁLCULO =====
+  function calcScore(aluno, includeZeroForFaltas = false) {
+    const acertos = aluno.questoes.filter(q => q.pontuacao !== null && q.pontuacao > 0).length;
+    if (includeZeroForFaltas) return (acertos / 26) * 10;
+    const hasFalta = aluno.questoes.some(q => q.pontuacao === null);
+    if (hasFalta) return null;
+    return (acertos / 26) * 10;
+  }
+  
+  function calcScorePonderado(aluno, serieInfo = null, bimestreInfo = null, disciplinaInfo = null) {
+    const hasFalta = aluno.questoes.some(q => q.pontuacao === null);
+    if (hasFalta) return null;
+    let totalPeso = 0, totalPontos = 0;
+    let pesosUsados = appState.pesosGlobal;
+    if (serieInfo && bimestreInfo && disciplinaInfo) {
+      const chaveUnica = `${serieInfo}_${bimestreInfo}_${disciplinaInfo}`;
+      if (appState.pesosPorTurma[chaveUnica]) pesosUsados = appState.pesosPorTurma[chaveUnica];
+    }
+    aluno.questoes.forEach((q, idx) => {
+      const peso = pesosUsados[idx] || 1;
+      totalPeso += peso;
+      if (q.pontuacao > 0) totalPontos += peso;
+    });
+    return totalPeso ? (totalPontos / totalPeso) * 10 : 0;
+  }
+  
+  function getProficienciaFromNota(nota) { return (nota / 10) * 100; }
+  
+  function getNivel(pct) {
+    for (const p of appState.proficiency) {
+      if (pct >= p.min && pct <= p.max) return p;
+    }
+    return null;
+  }
+  
+  // ===== SUPABASE OPERATIONS =====
+  async function loadTurmas() {
+    try {
+      const { data, error } = await supabase.from('turmas').select('*').order('created_at');
+      if (error) throw error;
+      appState.turmas = data || [];
+      console.log('✅ Turmas carregadas:', appState.turmas.length);
+    } catch (error) {
+      console.error('Erro ao carregar turmas:', error);
+      showToast('Erro ao carregar dados do banco', true);
+    }
+  }
+  
+  async function saveTurmas() {
+    try {
+      await supabase.from('turmas').delete().neq('id', '');
+      if (appState.turmas.length > 0) {
+        await supabase.from('turmas').insert(appState.turmas);
+      }
+      console.log('✅ Turmas salvas');
+    } catch (error) {
+      console.error('Erro ao salvar turmas:', error);
+      showToast('Erro ao salvar no banco', true);
+    }
+  }
+  
+  async function carregarConfiguracoes() {
+    try {
+      const { data, error } = await supabase.from('configuracoes').select('*');
+      if (error) throw error;
+      const profConfig = data?.find(c => c.key === 'proficiency');
+      if (profConfig) appState.proficiency = profConfig.value;
+      const pesosConfig = data?.find(c => c.key === 'pesosPorTurma');
+      if (pesosConfig) appState.pesosPorTurma = pesosConfig.value;
+      const senhaConfig = data?.find(c => c.key === 'senhaAcesso');
+      if (senhaConfig) appState.senhaAcesso = senhaConfig.value;
+    } catch (error) {
+      console.error('Erro ao carregar configurações:', error);
+    }
+  }
+  
+  async function saveState() {
+    try {
+      await supabase.from('configuracoes').upsert([
+        { key: 'proficiency', value: appState.proficiency, updated_at: new Date() },
+        { key: 'pesosPorTurma', value: appState.pesosPorTurma, updated_at: new Date() },
+        { key: 'senhaAcesso', value: appState.senhaAcesso, updated_at: new Date() }
+      ]);
+    } catch (error) {
+      console.error('Erro ao salvar configurações:', error);
+    }
+  }
+  
+  async function carregarTodosDados() {
+    await loadTurmas();
+    await carregarConfiguracoes();
+    lucide.createIcons();
+    if (!document.getElementById('mainApp').classList.contains('hidden')) {
+      window.navigate('dashboard');
+    }
+  }
+  
+  window.sincronizarDados = async function() {
+    showToast('🔄 Sincronizando...');
+    await carregarTodosDados();
+    window.renderTurmas();
+    window.renderDashboard();
+    showToast('✅ Dados sincronizados com a nuvem!');
+  };
+  
+  // ===== DASHBOARD =====
+  window.updateDashboard = function() {
+    window.renderDashboard();
+  };
+  
+  window.clearDashFilters = function() {
+    document.getElementById('filterSerie').value = '';
+    document.getElementById('filterBimestre').value = '';
+    document.getElementById('filterDisciplina').value = '';
+    window.renderDashboard();
+  };
+  
+  window.renderDashboard = function() {
+    const serie = document.getElementById('filterSerie').value;
+    const bimestre = document.getElementById('filterBimestre').value;
+    const disciplina = document.getElementById('filterDisciplina').value;
+    
+    // APLICAR FILTROS CORRETAMENTE
+    let turmasFiltradas = appState.turmas;
+    if (serie) turmasFiltradas = turmasFiltradas.filter(t => t.serie === serie);
+    if (bimestre) turmasFiltradas = turmasFiltradas.filter(t => t.bimestre === bimestre);
+    if (disciplina) turmasFiltradas = turmasFiltradas.filter(t => t.disciplina === disciplina);
+    
+    // Separar por disciplina para os gráficos de proficiência
+    let turmasPortugues = turmasFiltradas.filter(t => t.disciplina === 'Português');
+    let turmasMatematica = turmasFiltradas.filter(t => t.disciplina === 'Matemática');
+    
+    // CARDS DE RESUMO
+    let totalAlunos = 0, allScores = [];
+    turmasFiltradas.forEach(t => { 
+      t.provas && t.provas.forEach(p => { 
+        p.alunos.forEach(a => { 
+          totalAlunos++; 
+          const score = calcScorePonderado(a, t.serie, t.bimestre, t.disciplina); 
+          if (score !== null) allScores.push(score); 
+        }); 
+      }); 
+    });
+    const media = allScores.length ? (allScores.reduce((a,b)=>a+b,0)/allScores.length).toFixed(2) : '0.00';
+    const totalProvas = turmasFiltradas.reduce((s,t) => s + (t.provas?t.provas.length:0), 0);
+    
+    document.getElementById('dashCards').innerHTML = `
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 card-hover"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:#27446920"><i data-lucide="users" style="color:#274469" class="w-5 h-5"></i></div><div><p class="text-xs text-gray-500">Total de Alunos</p><p class="text-xl font-bold text-[#274469]">${totalAlunos}</p></div></div></div>
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 card-hover"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:#e95b1820"><i data-lucide="book-open" style="color:#e95b18" class="w-5 h-5"></i></div><div><p class="text-xs text-gray-500">Total de Turmas</p><p class="text-xl font-bold text-[#274469]">${turmasFiltradas.length}</p></div></div></div>
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 card-hover"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:#22c55e20"><i data-lucide="file-text" style="color:#22c55e" class="w-5 h-5"></i></div><div><p class="text-xs text-gray-500">Total de Provas</p><p class="text-xl font-bold text-[#274469]">${totalProvas}</p></div></div></div>
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 card-hover"><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:#8b5cf620"><i data-lucide="bar-chart-3" style="color:#8b5cf6" class="w-5 h-5"></i></div><div><p class="text-xs text-gray-500">Média Geral</p><p class="text-xl font-bold text-[#274469]">${media}</p></div></div></div>`;
+    lucide.createIcons();
+    
+    // GRÁFICO DE PROFICIÊNCIA PORTUGUÊS
+    const nivelCountPt = appState.proficiency.map(() => 0);
+    turmasPortugues.forEach(t => { 
+      t.provas && t.provas.forEach(p => { 
+        p.alunos.forEach(a => { 
+          const scPond = calcScorePonderado(a, t.serie, t.bimestre, t.disciplina); 
+          const pct = scPond !== null ? getProficienciaFromNota(scPond) : 0; 
+          for (let i = 0; i < appState.proficiency.length; i++) { 
+            if (pct >= appState.proficiency[i].min && pct <= appState.proficiency[i].max) { 
+              nivelCountPt[i]++; 
+              break; 
+            } 
+          } 
+        }); 
+      }); 
+    });
+    if (charts.chartNiveisPortugues) charts.chartNiveisPortugues.destroy();
+    charts.chartNiveisPortugues = new Chart(document.getElementById('chartNiveisPortugues'), { 
+      type: 'bar', 
+      data: { 
+        labels: appState.proficiency.map(p=>p.label), 
+        datasets: [{ label:'Alunos', data: nivelCountPt, backgroundColor: appState.proficiency.map(p=>p.color) }] 
+      }, 
+      options: { responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}} } 
+    });
+    
+    // GRÁFICO DE PROFICIÊNCIA MATEMÁTICA
+    const nivelCountMt = appState.proficiency.map(() => 0);
+    turmasMatematica.forEach(t => { 
+      t.provas && t.provas.forEach(p => { 
+        p.alunos.forEach(a => { 
+          const scPond = calcScorePonderado(a, t.serie, t.bimestre, t.disciplina); 
+          const pct = scPond !== null ? getProficienciaFromNota(scPond) : 0; 
+          for (let i = 0; i < appState.proficiency.length; i++) { 
+            if (pct >= appState.proficiency[i].min && pct <= appState.proficiency[i].max) { 
+              nivelCountMt[i]++; 
+              break; 
+            } 
+          } 
+        }); 
+      }); 
+    });
+    if (charts.chartNiveisMatematica) charts.chartNiveisMatematica.destroy();
+    charts.chartNiveisMatematica = new Chart(document.getElementById('chartNiveisMatematica'), { 
+      type: 'bar', 
+      data: { 
+        labels: appState.proficiency.map(p=>p.label), 
+        datasets: [{ label:'Alunos', data: nivelCountMt, backgroundColor: appState.proficiency.map(p=>p.color) }] 
+      }, 
+      options: { responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}} } 
+    });
+    
+    // MÉDIAS POR TURMA
+    const turmaLabels = [], turmaMedias = [];
+    turmasFiltradas.forEach(t => { 
+      const scores = []; 
+      t.provas && t.provas.forEach(p => p.alunos.forEach(a => { 
+        const s = calcScorePonderado(a, t.serie, t.bimestre, t.disciplina); 
+        if(s!==null) scores.push(s); 
+      })); 
+      turmaLabels.push(`${t.serie} ${t.turma}\n${t.disciplina}`); 
+      turmaMedias.push(scores.length ? +(scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(2) : 0); 
+    });
+    if (charts.chartTurmas) charts.chartTurmas.destroy();
+    charts.chartTurmas = new Chart(document.getElementById('chartTurmas'), { 
+      type: 'bar', 
+      data: { 
+        labels: turmaLabels, 
+        datasets: [{ label:'Média Ponderada', data: turmaMedias, backgroundColor:'#274469' }] 
+      }, 
+      options: { responsive:true, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, max:10}}, indexAxis:'y' } 
+    });
+    
+    // Gráfico de evolução de proficiência
+    window.renderProficiencyEvolution();
+    
+    // GRÁFICO: Comparação de Turmas por Nível
+    window.renderComparacaoTurmas();
+  };
+  
+     // ===== GRÁFICO: COMPARAÇÃO DE TURMAS POR NÍVEL (CORRIGIDO - CONTANDO FALTAS) =====
+  window.renderComparacaoTurmas = function() {
+    const serieFiltro = document.getElementById('filterSerie').value;
+    const bimestre = document.getElementById('filterBimestre').value;
+    const disciplina = document.getElementById('filterDisciplina').value;
+    
+    // Obter turmas da série selecionada
+    let turmasDaSerie = appState.turmas;
+    if (serieFiltro) turmasDaSerie = turmasDaSerie.filter(t => t.serie === serieFiltro);
+    if (bimestre) turmasDaSerie = turmasDaSerie.filter(t => t.bimestre === bimestre);
+    if (disciplina) turmasDaSerie = turmasDaSerie.filter(t => t.disciplina === disciplina);
+    
+    // Se não houver turmas, mostrar mensagem
+    if (turmasDaSerie.length === 0) {
+      const canvas = document.getElementById('chartComparacaoTurmas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      if (charts.chartComparacaoTurmas) {
+        charts.chartComparacaoTurmas.destroy();
+        charts.chartComparacaoTurmas = null;
+      }
+      const container = canvas?.parentElement;
+      if (container) {
+        const msg = container.querySelector('.no-data-msg');
+        if (!msg) {
+          const p = document.createElement('p');
+          p.className = 'no-data-msg text-center text-gray-400 py-8';
+          p.textContent = 'Selecione uma série para visualizar a comparação entre turmas';
+          container.appendChild(p);
+        }
+      }
+      return;
+    }
+    
+    // Remover mensagem se existir
+    const container = document.getElementById('chartComparacaoTurmas')?.parentElement;
+    if (container) {
+      const msg = container.querySelector('.no-data-msg');
+      if (msg) msg.remove();
+    }
+    
+    // Obter os nomes das turmas
+    const coresTurmas = ['#274469', '#e95b18', '#22c55e', '#8b5cf6', '#f59e0b', '#ef4444', '#3b82f6', '#ec4899'];
+    const turmasNomes = turmasDaSerie.map(t => t.turma);
+    
+    // Para cada nível, contar quantos alunos de cada turma estão naquele nível
+    const dadosPorNivel = {};
+    appState.proficiency.forEach(nivel => {
+      dadosPorNivel[nivel.label] = {};
+      turmasDaSerie.forEach(t => {
+        dadosPorNivel[nivel.label][t.turma] = 0;
+      });
+    });
+    
+    // PERCORRER TURMAS E CONTAR ALUNOS POR NÍVEL (INCLUINDO FALTAS)
+    turmasDaSerie.forEach(t => {
+      // Verificar se a turma tem provas
+      if (!t.provas || t.provas.length === 0) return;
+      
+      t.provas.forEach(p => {
+        if (!p.alunos || p.alunos.length === 0) return;
+        
+        p.alunos.forEach(a => {
+          // Verificar se o aluno faltou (todas as questões com pontuação null)
+          const faltou = a.questoes.every(q => q.pontuacao === null);
+          
+          // Se o aluno faltou, contar como "Muito Crítico"
+          if (faltou) {
+            dadosPorNivel['Muito Crítico'][t.turma] = (dadosPorNivel['Muito Crítico'][t.turma] || 0) + 1;
+            return; // Pular para o próximo aluno
+          }
+          
+          // Calcular a nota ponderada do aluno
+          const scPond = calcScorePonderado(a, t.serie, t.bimestre, t.disciplina);
+          
+          // Se o aluno não tem nota (por algum motivo), ignorar
+          if (scPond === null) return;
+          
+          // Converter nota para percentual de proficiência
+          const pct = getProficienciaFromNota(scPond);
+          
+          // Determinar em qual nível o aluno se encaixa
+          let nivelEncontrado = false;
+          for (let i = 0; i < appState.proficiency.length; i++) {
+            const nivel = appState.proficiency[i];
+            if (pct >= nivel.min && pct <= nivel.max) {
+              dadosPorNivel[nivel.label][t.turma] = (dadosPorNivel[nivel.label][t.turma] || 0) + 1;
+              nivelEncontrado = true;
+              break;
+            }
+          }
+          
+          // Se não encontrou nível, colocar como "Muito Crítico"
+          if (!nivelEncontrado) {
+            dadosPorNivel['Muito Crítico'][t.turma] = (dadosPorNivel['Muito Crítico'][t.turma] || 0) + 1;
+          }
+        });
+      });
+    });
+    
+    // Criar datasets para cada turma
+    const datasets = turmasNomes.map((turma, idx) => {
+      const data = appState.proficiency.map(nivel => dadosPorNivel[nivel.label][turma] || 0);
+      
+      return {
+        label: `Turma ${turma}`,
+        data: data,
+        backgroundColor: coresTurmas[idx % coresTurmas.length],
+        borderColor: coresTurmas[idx % coresTurmas.length],
+        borderWidth: 2,
+        borderRadius: 4,
+        barPercentage: 0.6,
+        categoryPercentage: 0.8
+      };
+    });
+    
+    // Destruir gráfico anterior
+    if (charts.chartComparacaoTurmas) {
+      charts.chartComparacaoTurmas.destroy();
+    }
+    
+    const canvas = document.getElementById('chartComparacaoTurmas');
+    if (canvas) {
+      canvas.style.height = '250px';
+      
+      charts.chartComparacaoTurmas = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels: appState.proficiency.map(p => p.label),
+          datasets: datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top',
+              labels: {
+                font: { size: 11, weight: 'bold' },
+                padding: 10,
+                usePointStyle: true,
+                pointStyle: 'circle',
+                boxWidth: 12
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return `${context.dataset.label}: ${context.raw} alunos`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: 'Quantidade de Alunos',
+                font: { size: 11, weight: 'bold' }
+              },
+              ticks: {
+                stepSize: 1,
+                font: { size: 10 }
+              }
+            },
+            x: {
+              title: {
+                display: true,
+                text: 'Nível de Proficiência',
+                font: { size: 11, weight: 'bold' }
+              },
+              ticks: {
+                font: { size: 10 }
+              }
+            }
+          }
+        },
+        plugins: [{
+          id: 'customLabels',
+          afterDraw: function(chart) {
+            const ctx = chart.ctx;
+            chart.data.datasets.forEach(function(dataset, i) {
+              const meta = chart.getDatasetMeta(i);
+              meta.data.forEach(function(bar, index) {
+                const data = dataset.data[index];
+                if (data > 0) {
+                  const x = bar.x;
+                  const y = bar.y;
+                  ctx.fillStyle = '#1a2d47';
+                  ctx.font = 'bold 9px Arial';
+                  ctx.textAlign = 'center';
+                  ctx.textBaseline = 'bottom';
+                  ctx.fillText(dataset.label.replace('Turma ', ''), x, y - 2);
+                }
+              });
+            });
+          }
+        }]
+      });
+    }
+  };
+  
+  window.renderProficiencyEvolution = function() {
+    const serie = document.getElementById('filterSerie').value;
+    const bimestre = document.getElementById('filterBimestre').value;
+    const disciplina = document.getElementById('filterDisciplina').value;
+    
+    let turmasParaAnalisar = appState.turmas;
+    if (serie) turmasParaAnalisar = turmasParaAnalisar.filter(t => t.serie === serie);
+    if (bimestre) turmasParaAnalisar = turmasParaAnalisar.filter(t => t.bimestre === bimestre);
+    if (disciplina) turmasParaAnalisar = turmasParaAnalisar.filter(t => t.disciplina === disciplina);
+    
+    let disciplinasParaAnalisar = new Set();
+    turmasParaAnalisar.forEach(t => disciplinasParaAnalisar.add(t.disciplina));
+    if (!disciplina) { disciplinasParaAnalisar.add('Português'); disciplinasParaAnalisar.add('Matemática'); }
+    
+    const container = document.getElementById('proficiencyEvolutionContainer');
+    let html = '';
+    
+    disciplinasParaAnalisar.forEach(disc => {
+      const turmasDaDisc = turmasParaAnalisar.filter(t => t.disciplina === disc);
+      if (turmasDaDisc.length === 0) return;
+      
+      const bimestresUnicos = new Set();
+      turmasDaDisc.forEach(t => bimestresUnicos.add(t.bimestre));
+      const bimestresOrdenados = Array.from(bimestresUnicos).sort((a, b) => {
+        const aNum = parseInt(a.match(/\d+/)[0]);
+        const bNum = parseInt(b.match(/\d+/)[0]);
+        return aNum - bNum;
+      });
+      
+      if (bimestresOrdenados.length === 0) return;
+      
+      const dadosPorNivel = {};
+      appState.proficiency.forEach((nivel, idx) => {
+        dadosPorNivel[nivel.label] = [];
+      });
+      
+      const totalAlunosPorBimestre = {};
+      
+      bimestresOrdenados.forEach(bim => {
+        const turmasDoB = turmasDaDisc.filter(t => t.bimestre === bim);
+        const nivelCount = appState.proficiency.map(() => 0);
+        let totalAlunos = 0;
+        
+        turmasDoB.forEach(t => {
+          t.provas && t.provas.forEach(p => {
+            p.alunos.forEach(a => {
+              const scPond = calcScorePonderado(a, t.serie, t.bimestre, t.disciplina);
+              if (scPond !== null) {
+                totalAlunos++;
+                const pct = getProficienciaFromNota(scPond);
+                for (let i = 0; i < appState.proficiency.length; i++) {
+                  if (pct >= appState.proficiency[i].min && pct <= appState.proficiency[i].max) {
+                    nivelCount[i]++;
+                    break;
+                  }
+                }
+              }
+            });
+          });
+        });
+        
+        totalAlunosPorBimestre[bim] = totalAlunos;
+        
+        appState.proficiency.forEach((nivel, idx) => {
+          dadosPorNivel[nivel.label].push({
+            bimestre: bim,
+            count: nivelCount[idx],
+            total: totalAlunos,
+            percentual: totalAlunos > 0 ? ((nivelCount[idx] / totalAlunos) * 100).toFixed(1) : 0
+          });
+        });
+      });
+      
+      const chartId = `chartEvolucao_${disc.replace(/\s+/g, '_')}`;
+      
+      html += `<div class="mb-8 pb-6 border-b border-gray-200 last:border-b-0">
+        <h4 class="font-semibold text-[#274469] mb-4">${disc}</h4>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border-collapse">
+              <thead>
+                <tr class="bg-gray-100">
+                  <th class="px-3 py-2 text-left border">Nível</th>
+                  ${bimestresOrdenados.map(bim => `<th class="px-3 py-2 text-center border">${bim}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>
+                ${appState.proficiency.map((nivel, idx) => `
+                  <tr>
+                    <td class="px-3 py-2 border font-semibold" style="color:${nivel.color};border-left:3px solid ${nivel.color}">${nivel.label}</td>
+                    ${bimestresOrdenados.map(bim => {
+                      const dado = dadosPorNivel[nivel.label].find(d => d.bimestre === bim);
+                      const count = dado ? dado.count : 0;
+                      const total = dado ? dado.total : 0;
+                      const pct = total > 0 ? ((count / total) * 100).toFixed(1) : 0;
+                      return `<td class="px-3 py-2 text-center border">
+                        <div class="font-bold" style="color:${nivel.color}">${count}</div>
+                        <div class="text-xs text-gray-500">${pct}%</div>
+                       </td>`;
+                    }).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          
+          <div>
+            <canvas id="${chartId}" height="250"></canvas>
+          </div>
+        </div>
+      </div>`;
+    });
+    
+    if (html === '') { 
+      container.innerHTML = '<div class="text-center py-8 text-gray-400">Nenhum dado disponível para os filtros selecionados</div>'; 
+      return; 
+    }
+    
+    container.innerHTML = html;
+    lucide.createIcons();
+    
+    setTimeout(() => {
+      disciplinasParaAnalisar.forEach(disc => {
+        const turmasDaDisc = turmasParaAnalisar.filter(t => t.disciplina === disc);
+        if (turmasDaDisc.length === 0) return;
+        
+        const bimestresUnicos = new Set();
+        turmasDaDisc.forEach(t => bimestresUnicos.add(t.bimestre));
+        const bimestresOrdenados = Array.from(bimestresUnicos).sort((a, b) => {
+          const aNum = parseInt(a.match(/\d+/)[0]);
+          const bNum = parseInt(b.match(/\d+/)[0]);
+          return aNum - bNum;
+        });
+        
+        if (bimestresOrdenados.length === 0) return;
+        
+        const datasets = [];
+        
+        appState.proficiency.forEach((nivel, nivelIdx) => {
+          const dadosPorBimestre = [];
+          
+          bimestresOrdenados.forEach(bim => {
+            let totalAlunosNoBimestre = 0;
+            let countAlunosNoNivel = 0;
+            
+            const turmasDoB = turmasDaDisc.filter(t => t.bimestre === bim);
+            turmasDoB.forEach(t => {
+              t.provas && t.provas.forEach(p => {
+                p.alunos.forEach(a => {
+                  const scPond = calcScorePonderado(a, t.serie, t.bimestre, t.disciplina);
+                  if (scPond !== null) {
+                    totalAlunosNoBimestre++;
+                    const pct = getProficienciaFromNota(scPond);
+                    if (pct >= nivel.min && pct <= nivel.max) {
+                      countAlunosNoNivel++;
+                    }
+                  }
+                });
+              });
+            });
+            
+            const percentual = totalAlunosNoBimestre > 0 ? (countAlunosNoNivel / totalAlunosNoBimestre) * 100 : 0;
+            dadosPorBimestre.push(percentual);
+          });
+          
+          datasets.push({
+            label: nivel.label,
+            data: dadosPorBimestre,
+            backgroundColor: nivel.color,
+            borderColor: nivel.color,
+            borderWidth: 1,
+            barPercentage: 0.8,
+            categoryPercentage: 0.7
+          });
+        });
+        
+        const chartId = `chartEvolucao_${disc.replace(/\s+/g, '_')}`;
+        const canvas = document.getElementById(chartId);
+        
+        if (canvas) {
+          if (charts[chartId]) charts[chartId].destroy();
+          
+          charts[chartId] = new Chart(canvas, {
+            type: 'bar',
+            data: {
+              labels: bimestresOrdenados,
+              datasets: datasets
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: true,
+              plugins: {
+                legend: {
+                  display: true,
+                  position: 'top',
+                  labels: { font: { size: 11 } }
+                },
+                tooltip: {
+                  callbacks: {
+                    label: function(context) {
+                      return `${context.dataset.label}: ${context.raw.toFixed(1)}%`;
+                    }
+                  }
+                }
+              },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  max: 100,
+                  title: {
+                    display: true,
+                    text: 'Percentual de Alunos (%)'
+                  },
+                  ticks: {
+                    callback: function(value) {
+                      return value + '%';
+                    }
+                  }
+                },
+                x: {
+                  title: {
+                    display: true,
+                    text: 'Bimestre'
+                  }
+                }
+              }
+            }
+          });
+        }
+      });
+    }, 100);
+  };
+  
+  // ===== TURMAS =====
+  window.renderTurmas = function() {
+    document.getElementById('turmasListView').classList.remove('hidden');
+    document.getElementById('turmaDetailView').classList.add('hidden');
+    document.getElementById('alunoDetailView').classList.add('hidden');
+    const grid = document.getElementById('turmasGrid');
+    if (!appState.turmas.length) { grid.innerHTML = '<div class="col-span-full text-center py-12 text-gray-400"><i data-lucide="inbox" class="w-12 h-12 mx-auto mb-3"></i><p>Nenhuma turma cadastrada</p></div>'; lucide.createIcons(); return; }
+    grid.innerHTML = appState.turmas.map((t, i) => { const disciplinaColor = t.disciplina === 'Português' ? '#3b82f6' : '#ec4899'; const disciplinaIcon = t.disciplina === 'Português' ? 'book-open' : 'calculator';
+      return `<div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 card-hover cursor-pointer" onclick="window.openTurma(${i})"><div class="flex items-center justify-between mb-3"><div class="w-10 h-10 bg-[#274469] rounded-lg flex items-center justify-center"><i data-lucide="users" class="w-5 h-5 text-white"></i></div><button onclick="event.stopPropagation();window.deleteTurma(${i})" class="text-red-400 hover:text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div><h3 class="font-semibold text-[#274469]">${t.serie} - ${t.turma}</h3><div class="flex items-center gap-2 mb-2"><span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-white" style="background:${disciplinaColor}"><i data-lucide="${disciplinaIcon}" class="w-3 h-3"></i> ${t.disciplina}</span></div><p class="text-sm text-gray-500">Ano: ${t.ano}</p><p class="text-sm text-gray-500">Bimestre: ${t.bimestre}</p><p class="text-sm text-gray-500">${t.provas?t.provas.length:0} prova(s)</p></div>`; }).join('');
+    lucide.createIcons();
+  };
+  
+  window.showCreateTurma = function() {
+    const anoAtual = new Date().getFullYear();
+    document.getElementById('modalOverlay').classList.remove('hidden');
+    document.getElementById('modalContent').innerHTML = `<h3 class="text-lg font-bold text-[#274469] mb-4">Nova Turma</h3><div class="space-y-4"><div><label class="block text-sm font-medium text-gray-700 mb-2" for="nSerie">Série</label><select id="nSerie" class="w-full px-3 py-2 border border-gray-200 rounded-lg"><option value="">Selecione a série</option><option value="1ª série">1ª série do Ensino Médio</option><option value="2ª série">2ª série do Ensino Médio</option><option value="3ª série">3ª série do Ensino Médio</option></select></div><div><label class="block text-sm font-medium text-gray-700 mb-2">Turma (Letra)</label><div class="grid grid-cols-3 gap-2">${['A','B','C','D','E','F'].map(l => `<button type="button" onclick="window.setTurmaLetra('${l}')" class="py-2 px-3 border-2 border-gray-300 rounded-lg font-semibold text-sm transition-all hover:border-[#e95b18] cursor-pointer" id="turmaBtn${l}">${l}</button>`).join('')}</div><input type="hidden" id="nTurma" value=""></div><div><label class="block text-sm font-medium text-gray-700 mb-2" for="nAno">Ano Letivo</label><select id="nAno" class="w-full px-3 py-2 border border-gray-200 rounded-lg">${Array.from({length: 30}, (_, i) => anoAtual - 5 + i).map(ano => `<option value="${ano}" ${ano === anoAtual ? 'selected' : ''}>${ano}</option>`).join('')}</select></div><div><label class="block text-sm font-medium text-gray-700 mb-1" for="nBimestre">Bimestre</label><select id="nBimestre" class="w-full px-3 py-2 border border-gray-200 rounded-lg"><option value="">Selecione o bimestre</option><option value="1º Bimestre">1º Bimestre</option><option value="2º Bimestre">2º Bimestre</option><option value="3º Bimestre">3º Bimestre</option><option value="4º Bimestre">4º Bimestre</option></select></div><div><label class="block text-sm font-medium text-gray-700 mb-1" for="nDisciplina">Disciplina</label><select id="nDisciplina" class="w-full px-3 py-2 border border-gray-200 rounded-lg"><option value="Português">Português</option><option value="Matemática">Matemática</option></select></div></div><div class="flex gap-3 mt-6"><button onclick="window.closeModal()" class="flex-1 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50">Cancelar</button><button onclick="window.createTurma()" class="flex-1 py-2 bg-[#e95b18] text-white rounded-lg text-sm font-medium hover:bg-[#d14e10]">Criar</button></div>`;
+    lucide.createIcons();
+  };
+  
+  window.setTurmaLetra = function(letra) {
+    document.querySelectorAll('[id^="turmaBtn"]').forEach(btn => { btn.classList.remove('bg-[#e95b18]', 'text-white', 'border-[#e95b18]'); btn.classList.add('border-gray-300', 'text-gray-700'); });
+    const btn = document.getElementById('turmaBtn' + letra);
+    btn.classList.remove('border-gray-300', 'text-gray-700');
+    btn.classList.add('bg-[#e95b18]', 'text-white', 'border-[#e95b18]');
+    document.getElementById('nTurma').value = letra;
+  };
+  
+  window.createTurma = async function() {
+    const serie = document.getElementById('nSerie').value.trim();
+    const turma = document.getElementById('nTurma').value.trim();
+    const ano = document.getElementById('nAno').value.trim();
+    const bimestre = document.getElementById('nBimestre').value.trim();
+    const disciplina = document.getElementById('nDisciplina').value;
+    if (!serie || !turma || !ano || !bimestre) { showToast('Preencha todos os campos', true); return; }
+    const novaTurma = { id: `turma_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`, serie, turma, ano, bimestre, disciplina, provas: [], created_at: new Date().toISOString() };
+    appState.turmas.push(novaTurma);
+    await saveTurmas();
+    window.closeModal();
+    window.renderTurmas();
+    showToast('Turma criada e salva na nuvem!');
+  };
+  
+  window.deleteTurma = async function(i) {
+    showConfirm('Deseja excluir esta turma e todos os dados associados?', async () => { appState.turmas.splice(i, 1); await saveTurmas(); window.renderTurmas(); showToast('Turma removida da nuvem!'); });
+  };
+  
+  // ===== TURMA DETAIL COMPLETO =====
+  window.openTurma = async function(i) {
+    document.getElementById('turmasListView').classList.add('hidden');
+    document.getElementById('turmaDetailView').classList.remove('hidden');
+    document.getElementById('alunoDetailView').classList.add('hidden');
+    const t = appState.turmas[i];
+    const view = document.getElementById('turmaDetailView');
+    view.innerHTML = `<div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 mb-6"><div class="flex items-center justify-between mb-3"><div><h1 class="text-2xl font-bold text-[#274469]">${t.serie} - ${t.turma}</h1><p class="text-sm text-gray-500">Ano Letivo: ${t.ano} | Bimestre: ${t.bimestre}</p></div><button onclick="window.renderTurmas()" class="p-2 hover:bg-gray-100 rounded-lg"><i data-lucide="arrow-left" class="w-5 h-5 text-[#274469]"></i></button></div></div><div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 mb-6"><h3 class="font-semibold text-[#274469] mb-3">Importar Prova</h3><div class="flex flex-col sm:flex-row gap-3 mb-4"><input type="text" id="provaNome" class="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm" placeholder="Nome da prova (ex: P1 Matemática)"><label class="flex items-center gap-2 px-4 py-2 bg-[#274469] text-white rounded-lg text-sm font-medium cursor-pointer hover:bg-[#1a2d47]"><i data-lucide="upload" class="w-4 h-4"></i> Upload Planilha<input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="window.processFile(event,${i})"></label></div><div class="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm"><div class="flex gap-2 mb-2"><i data-lucide="info" class="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5"></i><div><p class="font-semibold text-blue-900 mb-2">Formato esperado da planilha:</p><p class="text-blue-700 text-xs">Colunas: Turma | Matrícula | Nome | Q1_Resposta | Q1_Gabarito | Q1_Pontuação | Q2_Resposta...</p><p class="text-blue-700 text-xs mt-1">Valores de Pontuação: 1 = acerto | 0 = erro | (vazio) = faltou</p></div></div></div></div><div id="provasList-${i}"></div>`;
+    await window.renderProvas(i);
+    lucide.createIcons();
+  };
+  
+  window.renderProvas = async function(turmaIdx) {
+    const t = appState.turmas[turmaIdx];
+    const container = document.getElementById('provasList-' + turmaIdx);
+    if (!t.provas || !t.provas.length) { container.innerHTML = '<div class="text-center py-8 text-gray-400"><p>Nenhuma prova importada</p></div>'; return; }
+    
+    container.innerHTML = t.provas.map((p, pi) => {
+      const scores = p.alunos.map(a => calcScore(a)).filter(s => s !== null);
+      const media = scores.length ? (scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(2) : '0.00';
+      const allScores = p.alunos.map(a => calcScore(a, true));
+      const mediaComZeros = allScores.length ? (allScores.reduce((a,b)=>a+b,0)/allScores.length).toFixed(2) : '0.00';
+      
+      return `<div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 mb-4"><div class="flex items-center justify-between mb-4"><div><h3 class="font-semibold text-[#274469]">${p.nome}</h3><p class="text-sm text-gray-500">${p.alunos.length} alunos • Média (s/ faltas): ${media} • Média (c/ zeros): ${mediaComZeros}</p></div><button onclick="window.deleteProva(${turmaIdx},${pi})" class="text-red-400 hover:text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div><div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4"><div><canvas id="chartProva-${turmaIdx}-${pi}-niveis" height="150"></canvas></div><div><canvas id="chartProva-${turmaIdx}-${pi}-questoes" height="150"></canvas></div></div>${window.renderDesempenhoQuestoes(p)}<div class="mt-4"><h4 class="font-medium text-[#274469] mb-2 text-sm">Alunos</h4><div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="bg-gray-50"><th class="px-3 py-2 text-left">Matrícula</th><th class="px-3 py-2 text-left">Nome</th><th class="px-3 py-2 text-center">Acertos</th><th class="px-3 py-2 text-center">Média Aritm.</th><th class="px-3 py-2 text-center">Média Pond.</th><th class="px-3 py-2 text-center">Proficiência %</th><th class="px-3 py-2 text-center">Nível</th><th class="px-3 py-2"></th><tr></thead><tbody>${p.alunos.map((a, ai) => { const sc = calcScore(a); const scPond = calcScorePonderado(a, t.serie, t.bimestre, t.disciplina); const acertos = a.questoes.filter(q => q.pontuacao !== null && q.pontuacao > 0).length; const faltou = a.questoes.every(q => q.pontuacao === null); const pct = scPond !== null ? getProficienciaFromNota(scPond) : 0; const nivel = getNivel(pct); return `<tr class="border-t border-gray-100 hover:bg-gray-50 cursor-pointer" onclick="window.openAluno(${turmaIdx},${pi},${ai})"><td class="px-3 py-2">${a.matricula}<\/td><td class="px-3 py-2 font-medium">${a.nome}<\/td><td class="px-3 py-2 text-center">${faltou?'FALTOU':acertos+'/26'}<\/td><td class="px-3 py-2 text-center">${sc!==null?sc.toFixed(2):'—'}<\/td><td class="px-3 py-2 text-center font-semibold text-[#e95b18]">${scPond!==null?scPond.toFixed(2):'—'}<\/td><td class="px-3 py-2 text-center">${faltou?'—':pct.toFixed(1)+'%'}<\/td><td class="px-3 py-2 text-center"><span class="px-2 py-0.5 rounded text-xs font-medium text-white" style="background:${nivel?nivel.color:'#9ca3af'}">${nivel?nivel.label:'Faltou'}</span><\/td><td class="px-3 py-2 text-center"><i data-lucide="eye" class="w-4 h-4 text-gray-400"></i><\/td><\/tr>`; }).join('')}</tbody></table></div></div><div class="mt-6"><h4 class="font-medium text-[#274469] mb-3 text-sm">Desempenho por Questão - Alternativas Marcadas</h4><div class="overflow-x-auto"><table class="w-full text-xs border-collapse"><thead><tr class="bg-gray-50">${['Nome', ...Array(26).fill(0).map((_,i)=>'Q'+(i+1))].map(h=>`<th class="px-2 py-2 border border-gray-200 text-left font-medium text-xs">${h}</th>`).join('')}</tr></thead><tbody>${p.alunos.map(a=>{ const cells = [a.nome]; for (let qi = 0; qi < 26; qi++) { const q = a.questoes[qi]; const isCorrect = q.pontuacao !== null && q.pontuacao > 0; const bgColor = q.pontuacao === null ? '#9ca3af' : isCorrect ? '#22c55e' : '#ef4444'; const resposta = q.pontuacao === null ? '—' : q.alternativa; cells.push(`<td class="px-2 py-2 border border-gray-200 text-center font-semibold" style="background:${bgColor}20;color:${bgColor}">${resposta}<\/td>`); } return `<td>${cells.map((c,i)=>i===0?`<td class="px-2 py-2 border border-gray-200 font-medium text-left">${c}<\/td>`:c).join('')}<\/tr>`; }).join('')}</tbody></table></div></div><div class="mt-6"><h4 class="font-medium text-[#274469] mb-3 text-sm">Resumo: Distribuição de Respostas por Questão (%)</h4><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">${Array(26).fill(0).map((_,questaoIdx) => { const statsAlt = { A: 0, B: 0, C: 0, D: 0, E: 0, total: 0 }; let gabaritoCorreto = ''; p.alunos.forEach(alunoRow => { if (alunoRow.questoes[questaoIdx].pontuacao !== null) { statsAlt.total++; const marcada = alunoRow.questoes[questaoIdx].alternativa.toUpperCase(); if (marcada in statsAlt) statsAlt[marcada]++; } if (!gabaritoCorreto) { gabaritoCorreto = (alunoRow.questoes[questaoIdx].gabarito || '').toUpperCase(); } }); const distribuicao = Object.keys(statsAlt).filter(k=>k!=='total').map(k => ({ alt: k, count: statsAlt[k], pct: statsAlt.total ? ((statsAlt[k] / statsAlt.total) * 100).toFixed(1) : 0, isGabarito: k === gabaritoCorreto })); return `<div class="border-2 border-gray-300 rounded-lg p-4 bg-gray-50"><h5 class="font-bold text-[#274469] text-sm mb-3">Questão ${questaoIdx+1}</h5><div class="space-y-2">${distribuicao.map(item => { let bgColor = '#f3f4f6', textColor = '#374151', borderColor = '#d1d5db', badgeBg = '#6b7280'; if (item.isGabarito) { bgColor = '#dcfce7'; textColor = '#166534'; borderColor = '#22c55e'; badgeBg = '#22c55e'; } return `<div class="flex items-center justify-between px-3 py-2 rounded-lg border-2" style="background:${bgColor};border-color:${borderColor}"><div class="flex items-center gap-2"><span class="w-6 h-6 flex items-center justify-center rounded font-bold text-xs text-white" style="background:${badgeBg}">${item.alt}</span><span class="text-xs font-semibold" style="color:${textColor}">${item.alt} ${item.isGabarito ? '✓ GABARITO' : ''}</span></div><span class="text-xs font-bold" style="color:${textColor}">${item.pct}% (${item.count})</span></div>`; }).join('')}</div></div>`; }).join('')}</div></div></div>`;
+    }).join('');
+    
+    lucide.createIcons();
+    setTimeout(() => { t.provas.forEach((p, pi) => { window.renderProvaCharts(turmaIdx, pi, p); }); }, 100);
+  };
+  
+  window.renderDesempenhoQuestoes = function(prova) {
+    const qStats = Array(26).fill(0).map((_,qi) => { let total = 0, acertos = 0; prova.alunos.forEach(a => { if (a.questoes[qi] && a.questoes[qi].pontuacao !== null) { total++; if (a.questoes[qi].pontuacao > 0) acertos++; } }); return { q: qi+1, pct: total ? (acertos/total*100) : 0, total, acertos }; });
+    const sorted = [...qStats].sort((a,b) => b.pct - a.pct);
+    const getCorDesempenho = (pct) => { if (pct >= 70) return { bg: '#dcfce7', border: '#22c55e', text: '#166534', badge: '#22c55e', label: 'Alto' }; if (pct >= 50) return { bg: '#fef3c7', border: '#eab308', text: '#854d0e', badge: '#eab308', label: 'Médio' }; return { bg: '#fee2e2', border: '#ef4444', text: '#991b1b', badge: '#ef4444', label: 'Baixo' }; };
+    return `<div class="mt-4 pt-4 border-t border-gray-200"><h4 class="font-semibold text-[#274469] mb-3 text-sm">Desempenho Completo - Todas as Questões</h4><div class="max-h-80 overflow-y-auto pr-2 space-y-2">${sorted.map((item, idx) => { const cores = getCorDesempenho(item.pct); const isTopPerformer = idx < 3; let medalha = ''; if (isTopPerformer) medalha = idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉'; return `<div class="p-3 rounded-lg border-2 transition-all" style="background:${cores.bg};border-color:${cores.border}"><div class="flex items-center justify-between mb-2"><div class="flex items-center gap-2"><span class="text-sm font-bold" style="color:${cores.text}">${medalha} Q${item.q}</span><span class="text-xs px-2 py-0.5 rounded font-semibold text-white" style="background:${cores.badge}">${cores.label}</span></div><span class="text-sm font-bold" style="color:${cores.text}">${item.pct.toFixed(2)}%</span></div><div class="w-full bg-white rounded-full h-2.5 border" style="border-color:${cores.border}"><div class="h-2.5 rounded-full proficiency-bar transition-all" style="width:${item.pct}%;background:${cores.badge};"></div></div><p class="text-xs mt-1" style="color:${cores.text}">${item.acertos} de ${item.total} responderam corretamente</p></div>`; }).join('')}</div><p class="text-xs text-gray-500 mt-3 pt-3 border-t border-gray-200">Exibindo todas as ${sorted.length} questões ordenadas por desempenho</p></div>`;
+  };
+  
+  window.renderProvaCharts = function(ti, pi, prova) {
+    const t = appState.turmas[ti];
+    const nivelCount = appState.proficiency.map(() => 0);
+    prova.alunos.forEach(a => { const scPond = calcScorePonderado(a, t.serie, t.bimestre, t.disciplina); const pct = scPond !== null ? getProficienciaFromNota(scPond) : 0; for (let i=0;i<appState.proficiency.length;i++) { if (pct >= appState.proficiency[i].min && pct <= appState.proficiency[i].max) { nivelCount[i]++; break; } } });
+    const el1 = document.getElementById(`chartProva-${ti}-${pi}-niveis`);
+    if (el1) new Chart(el1, { type:'bar', data:{ labels: appState.proficiency.map(p=>p.label), datasets:[{data:nivelCount, backgroundColor:appState.proficiency.map(p=>p.color)}] }, options:{responsive:true, plugins:{title:{display:true,text:'Distribuição por Nível'}}, scales:{y:{beginAtZero:true}}} });
+    const qPcts = Array(26).fill(0).map((_,qi) => { let tot=0,ac=0; prova.alunos.forEach(al => { if(al.questoes[qi]&&al.questoes[qi].pontuacao!==null){ tot++; if(al.questoes[qi].pontuacao>0) ac++; } }); return tot?(ac/tot*100):0; });
+    const el2 = document.getElementById(`chartProva-${ti}-${pi}-questoes`);
+    if (el2) new Chart(el2, { type:'bar', data:{ labels:Array(26).fill(0).map((_,i)=>'Q'+(i+1)), datasets:[{label:'% Acerto',data:qPcts,backgroundColor:'#274469'}] }, options:{responsive:true, plugins:{title:{display:true,text:'% Acerto por Questão'}}, scales:{y:{beginAtZero:true,max:100}}} });
+  };
+  
+  window.deleteProva = async function(ti, pi) {
+    showConfirm('Excluir esta prova?', async () => { appState.turmas[ti].provas.splice(pi, 1); await saveTurmas(); window.openTurma(ti); showToast('Prova removida da nuvem!'); });
+  };
+  
+  // ===== ALUNO DETAIL COMPLETO COM GRÁFICOS =====
+  window.openAluno = function(ti, pi, ai) {
+    document.getElementById('turmasListView').classList.add('hidden');
+    document.getElementById('turmaDetailView').classList.add('hidden');
+    document.getElementById('alunoDetailView').classList.remove('hidden');
+    const t = appState.turmas[ti], p = t.provas[pi], a = p.alunos[ai];
+    const sc = calcScore(a);
+    const scPond = calcScorePonderado(a, t.serie, t.bimestre, t.disciplina);
+    const acertos = a.questoes.filter(q => q.pontuacao !== null && q.pontuacao > 0).length;
+    const erros = a.questoes.filter(q => q.pontuacao !== null && q.pontuacao === 0).length;
+    const faltas = a.questoes.filter(q => q.pontuacao === null).length;
+    const pct = scPond !== null ? getProficienciaFromNota(scPond) : 0;
+    const nivel = getNivel(pct);
+    
+    const mediaTurma = Array(26).fill(0).map((_,qi) => { let total=0, acertosTurma=0; p.alunos.forEach(al => { if(al.questoes[qi] && al.questoes[qi].pontuacao !== null){ total++; if(al.questoes[qi].pontuacao > 0) acertosTurma++; } }); return total ? (acertosTurma/total*100) : 0; });
+    const alunoDesempenho = a.questoes.map(q => q.pontuacao !== null ? (q.pontuacao > 0 ? 100 : 0) : 0);
+    
+    const view = document.getElementById('alunoDetailView');
+    view.innerHTML = `<div class="flex items-center gap-3 mb-6"><button onclick="window.openTurma(${ti})" class="p-2 hover:bg-gray-100 rounded-lg"><i data-lucide="arrow-left" class="w-5 h-5 text-[#274469]"></i></button><div><h1 class="text-xl font-bold text-[#274469]">${a.nome}</h1><p class="text-sm text-gray-500">Matrícula: ${a.matricula} • ${p.nome}</p></div></div><div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6"><div class="bg-white rounded-xl p-4 shadow-sm border text-center"><p class="text-xs text-gray-500">Acertos</p><p class="text-2xl font-bold text-green-600">${acertos}</p></div><div class="bg-white rounded-xl p-4 shadow-sm border text-center"><p class="text-xs text-gray-500">Erros</p><p class="text-2xl font-bold text-red-500">${erros}</p></div><div class="bg-white rounded-xl p-4 shadow-sm border text-center"><p class="text-xs text-gray-500">Nota Simples</p><p class="text-2xl font-bold text-[#274469]">${sc!==null?sc.toFixed(2):'—'}</p></div><div class="bg-white rounded-xl p-4 shadow-sm border text-center"><p class="text-xs text-gray-500">Nota Ponderada</p><p class="text-2xl font-bold text-[#e95b18]">${scPond!==null?scPond.toFixed(2):'—'}</p></div></div><div class="bg-white rounded-xl p-5 shadow-sm border mb-6"><div class="flex items-center justify-between mb-2"><span class="text-sm font-medium text-gray-600">Nível: <span class="font-bold" style="color:${nivel?nivel.color:'#666'}">${nivel?nivel.label:'Faltou'}</span></span><span class="text-sm text-gray-500">${pct.toFixed(1)}%</span></div><div class="w-full bg-gray-200 rounded-full h-3"><div class="h-3 rounded-full proficiency-bar" style="width:${Math.min(pct, 100)}%;background:${nivel?nivel.color:'#9ca3af'}"></div></div></div><div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6"><div class="bg-white rounded-xl p-5 shadow-sm border"><canvas id="alunoBarChart" height="250"></canvas></div><div class="bg-white rounded-xl p-5 shadow-sm border"><canvas id="alunoVsTurmaChart" height="250"></canvas></div></div><div class="bg-white rounded-xl p-5 shadow-sm border"><h4 class="font-semibold text-[#274469] mb-3">Detalhamento por Questão</h4><div class="space-y-2 max-h-96 overflow-y-auto">${a.questoes.map((q, qi) => { const status = q.pontuacao === null ? 'faltou' : q.pontuacao > 0 ? 'acertou' : 'errou'; const bgColor = status === 'faltou' ? '#9ca3af' : status === 'acertou' ? '#22c55e' : '#ef4444'; const statusText = status === 'faltou' ? 'FALTOU' : status === 'acertou' ? 'ACERTOU' : 'ERROU'; return `<div class="p-3 rounded-lg border-l-4" style="border-left-color:${bgColor};background:${bgColor}15"><div class="flex items-center justify-between mb-1"><span class="font-semibold text-sm" style="color:${bgColor}">Questão ${qi+1}</span><span class="px-2 py-0.5 text-xs font-bold rounded text-white" style="background:${bgColor}">${statusText}</span></div><p class="text-xs text-gray-600">Marcou: ${q.alternativa || '—'} | Gabarito: ${q.gabarito || '—'}</p></div>`; }).join('')}</div></div>`;
+    lucide.createIcons();
+    
+    setTimeout(() => {
+      new Chart(document.getElementById('alunoBarChart'), { type: 'bar', data: { labels: ['Acertos', 'Erros', 'Faltas'], datasets: [{ data: [acertos, erros, faltas], backgroundColor: ['#22c55e', '#ef4444', '#9ca3af'] }] }, options: { responsive: true, plugins: { legend: { display: false } } } });
+      new Chart(document.getElementById('alunoVsTurmaChart'), { type: 'line', data: { labels: Array(26).fill().map((_,i)=>'Q'+(i+1)), datasets: [{ label: 'Aluno', data: alunoDesempenho, borderColor: '#e95b18', backgroundColor: 'rgba(233,91,24,0.1)', fill: true, tension: 0.3 }, { label: 'Média da Turma', data: mediaTurma, borderColor: '#274469', borderDash: [5,5], fill: false, tension: 0.3 }] }, options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } } });
+    }, 100);
+  };
+  
+  // ===== FILE PROCESSING =====
+  window.processFile = async function(event, turmaIdx) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const nome = document.getElementById('provaNome').value.trim() || file.name.replace(/\.[^.]+$/, '');
+    const reader = new FileReader();
+    reader.onload = async function(e) {
+      try {
+        const wb = XLSX.read(e.target.result, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const data = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        if (data.length < 2) { showToast('Arquivo vazio ou sem dados de alunos!', true); return; }
+        const alunos = [];
+        for (let r = 1; r < data.length; r++) {
+          const row = data[r];
+          if (!row || row.length < 3) continue;
+          const matriculaCell = String(row[1] || '').trim();
+          const nomeCell = String(row[2] || '').trim();
+          if (!nomeCell) continue;
+          const aluno = { turma: String(row[0] || '').trim(), matricula: matriculaCell || 'SEM_MATRICULA', nome: nomeCell, questoes: [] };
+          for (let q = 0; q < 26; q++) {
+            const base = 3 + q * 3;
+            const alternativa = row[base] !== undefined && row[base] !== '' ? String(row[base]).trim() : '';
+            const gabarito = row[base+1] !== undefined && row[base+1] !== '' ? String(row[base+1]).trim() : '';
+            const pontuacaoRaw = row[base+2];
+            let pontuacao = null;
+            if (pontuacaoRaw !== '' && pontuacaoRaw !== undefined && pontuacaoRaw !== null) {
+              let strPontuacao = String(pontuacaoRaw).trim().replace(',', '.');
+              const num = parseFloat(strPontuacao);
+              if (!isNaN(num)) pontuacao = num;
+            }
+            aluno.questoes.push({ alternativa, gabarito, pontuacao });
+          }
+          if (aluno.nome) alunos.push(aluno);
+        }
+        if (alunos.length === 0) { showToast('Nenhum aluno encontrado!', true); return; }
+        alunos.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+        if (!appState.turmas[turmaIdx].provas) appState.turmas[turmaIdx].provas = [];
+        appState.turmas[turmaIdx].provas.push({ nome, alunos, data: new Date().toISOString() });
+        await saveTurmas();
+        window.openTurma(turmaIdx);
+        showToast(`✓ Prova importada! ${alunos.length} alunos salvos na nuvem.`);
+      } catch(err) { console.error(err); showToast('Erro: ' + err.message, true); }
+    };
+    reader.readAsArrayBuffer(file);
+    event.target.value = '';
+  };
+  
+  // ===== RELATÓRIOS PDF COMPLETO E COLORIDO =====
+  window.renderRelatorios = function() {
+    const turmasUnicas = [];
+    const turmaMap = new Set();
+    appState.turmas.forEach((t, i) => { const chave = `${t.serie}|${t.turma}|${t.disciplina}`; if (!turmaMap.has(chave)) { turmaMap.add(chave); turmasUnicas.push({ i, display: `${t.serie} - ${t.turma} (${t.disciplina})` }); } });
+    const sel = document.getElementById('relTurma');
+    sel.innerHTML = '<option value="">Selecione a turma...</option>' + turmasUnicas.map(t => `<option value="${t.i}">${t.display}</option>`).join('');
+    window.limparRelatorios();
+  };
+  
+  window.loadRelBimestres = function() {
+    const ti = document.getElementById('relTurma').value;
+    const bimestreSelect = document.getElementById('relBimestre');
+    if (ti === '') { bimestreSelect.innerHTML = '<option value="">Selecione o bimestre...</option>'; document.getElementById('relProva').innerHTML = '<option value="">Selecione a prova...</option>'; return; }
+    const t = appState.turmas[ti];
+    bimestreSelect.innerHTML = '<option value="">Selecione o bimestre...</option><option value="1º Bimestre">1º Bimestre</option><option value="2º Bimestre">2º Bimestre</option><option value="3º Bimestre">3º Bimestre</option><option value="4º Bimestre">4º Bimestre</option>';
+    document.getElementById('relProva').innerHTML = '<option value="">Selecione a prova...</option>';
+  };
+  
+  window.loadRelProvas = function() {
+    const ti = document.getElementById('relTurma').value;
+    const bimestre = document.getElementById('relBimestre').value;
+    if (ti === '' || bimestre === '') { document.getElementById('relProva').innerHTML = '<option value="">Selecione a prova...</option>'; return; }
+    const t = appState.turmas[ti];
+    const provas = (t.provas || []).filter(p => t.bimestre === bimestre);
+    const sel = document.getElementById('relProva');
+    sel.innerHTML = '<option value="">Selecione a prova...</option>' + provas.map((p, i) => `<option value="${i}">${p.nome}</option>`).join('');
+  };
+  
+  window.limparRelatorios = function() { document.getElementById('relBimestre').innerHTML = '<option value="">Selecione o bimestre...</option>'; document.getElementById('relProva').innerHTML = '<option value="">Selecione a prova...</option>'; };
+  
+  window.gerarRelatorioPDF = function() {
+    const ti = document.getElementById('relTurma').value;
+    const pi = document.getElementById('relProva').value;
+    if (ti === '' || pi === '') { showToast('Selecione turma e prova.', true); return; }
+    const t = appState.turmas[ti], p = t.provas[pi];
+    
+    const scores = p.alunos.map(a => { 
+      const score = calcScore(a); 
+      const scorePond = calcScorePonderado(a, t.serie, t.bimestre, t.disciplina); 
+      const pct = scorePond !== null ? getProficienciaFromNota(scorePond) : 0; 
+      const nivel = getNivel(pct); 
+      return { ...a, score, scorePond, pct, nivel }; 
+    });
+    
+    const validScores = scores.filter(s => s.score !== null);
+    const mediaAritmetica = validScores.length ? (validScores.reduce((s,a)=>s+a.score,0)/validScores.length).toFixed(2) : '0.00';
+    const validScoresPond = scores.filter(s => s.scorePond !== null);
+    const mediaPonderada = validScoresPond.length ? (validScoresPond.reduce((s,a)=>s+a.scorePond,0)/validScoresPond.length).toFixed(2) : '0.00';
+    
+    const qStats = Array(26).fill(0).map((_,qi) => { 
+      let total = 0, acertos = 0; 
+      p.alunos.forEach(a => { 
+        if (a.questoes[qi] && a.questoes[qi].pontuacao !== null) { 
+          total++; 
+          if (a.questoes[qi].pontuacao > 0) acertos++; 
+        } 
+      }); 
+      return { q: qi+1, pct: total ? (acertos/total*100) : 0, total, acertos }; 
+    });
+    
+    const getCorDesempenho = (pct) => {
+      if (pct >= 70) return { label: 'ALTO', color: '#22c55e' };
+      if (pct >= 50) return { label: 'MÉDIO', color: '#eab308' };
+      return { label: 'BAIXO', color: '#ef4444' };
+    };
+    
+    const printContent = `<html><head><title>Relatório - ${p.nome}</title><style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body { font-family: Arial, sans-serif; font-size: 9pt; }
+      @page { size: A4; margin: 10mm; }
+      .page-questoes { page-break-after: always; }
+      .page-alunos { page-break-before: always; }
+      @media print {
+        * {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+      }
+      .header { text-align: center; border-bottom: 2px solid #274469; padding-bottom: 6px; margin-bottom: 8px; }
+      .header h1 { color: #274469; font-size: 14pt; }
+      .stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin: 8px 0; }
+      .stat-box { background: #f3f4f6; padding: 6px; border-radius: 3px; border-left: 3px solid #274469; }
+      h2 { color: #274469; font-size: 11pt; border-bottom: 1px solid #e95b18; margin: 8px 0 4px; }
+      table { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 8pt; }
+      th { background: #274469; color: white; padding: 4px; border: 0.5px solid #1a2d47; }
+      td { padding: 3px; border: 0.5px solid #ddd; text-align: center; }
+      .nivel-tag { padding: 2px 5px; border-radius: 3px; color: white; display: inline-block; font-size: 7pt; }
+      .bar-container { background: #e5e7eb; border-radius: 3px; height: 12px; width: 100%; overflow: hidden; }
+      .bar-fill { height: 12px; border-radius: 3px; }
+    </style></head><body>
+    
+    <div class="page-questoes">
+      <div class="header">
+        <h1>${t.ano}</h1>
+        <p>EEMTI JOSÉ TRISTÃO FILHO</p>
+        <p>Relatório de Desempenho - ${t.disciplina}</p>
+        <p>${t.serie} - ${t.turma} | ${p.nome}</p>
+      </div>
+      
+      <div class="stats">
+        <div class="stat-box"><strong>Total de Alunos</strong><br>${p.alunos.length}</div>
+        <div class="stat-box"><strong>Média Aritmética</strong><br>${mediaAritmetica}</div>
+        <div class="stat-box"><strong>Média Ponderada</strong><br>${mediaPonderada}</div>
+        <div class="stat-box"><strong>Data</strong><br>${new Date().toLocaleDateString('pt-BR')}</div>
+      </div>
+      
+      <h2>Desempenho por Questão</h2>
+      <table>
+        <thead>
+          <tr><th>Questão</th><th>Acertos</th><th>Total</th><th>% Acerto</th><th>Barra Visual</th><th>Desempenho</th></tr>
+        </thead>
+        <tbody>
+          ${qStats.map(item => {
+            const desempenho = getCorDesempenho(item.pct);
+            return `<tr>
+              <td>Q${item.q}</td>
+              <td>${item.acertos}</td>
+              <td>${item.total}</td>
+              <td>${item.pct.toFixed(2)}%</td>
+              <td style="padding: 2px;"><div class="bar-container"><div class="bar-fill" style="width:${item.pct}%;background:${desempenho.color}"></div></div></td>
+              <td><span style="background:${desempenho.color};color:white;padding:2px 5px;border-radius:3px;font-size:7pt">${desempenho.label}</span></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+    
+    <div class="page-alunos">
+      <div class="header">
+        <h1>${t.ano}</h1>
+        <p>EEMTI JOSÉ TRISTÃO FILHO</p>
+        <p>Relatório de Desempenho - ${t.disciplina}</p>
+        <p>${t.serie} - ${t.turma} | ${p.nome}</p>
+      </div>
+      
+      <h2>Desempenho por Aluno</h2>
+      <table>
+        <thead>
+          <tr><th>Mat.</th><th>Nome</th><th>Acertos</th><th>Média Aritm.</th><th>Média Pond.</th><th>Proficiência</th><th>Nível</th></tr>
+        </thead>
+        <tbody>
+          ${scores.map(a => { 
+            const acertos = a.questoes.filter(q=>q.pontuacao!==null&&q.pontuacao>0).length; 
+            return `<tr>
+              <td>${a.matricula}</td>
+              <td style="text-align:left">${a.nome}</td>
+              <td>${acertos}/26</td>
+              <td>${a.score !== null ? a.score.toFixed(2) : '—'}</td>
+              <td>${a.scorePond !== null ? a.scorePond.toFixed(2) : '—'}</td>
+              <td>${a.pct.toFixed(1)}%</td>
+              <td><span class="nivel-tag" style="background:${a.nivel ? a.nivel.color : '#9ca3af'}">${a.nivel ? a.nivel.label : 'FALTOU'}</span></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      <table>
+      
+      <p style="margin-top:12px;text-align:center;font-size:7pt;color:#666">Gerado em ${new Date().toLocaleString('pt-BR')}</p>
+    </div>
+    
+    </body></html>`;
+    
+    const win = window.open('', '_blank', 'width=800,height=600');
+    if (win) { win.document.write(printContent); win.document.close(); setTimeout(() => win.print(), 500); }
+    else showToast('Permita pop-ups para gerar o PDF.', true);
+  };
+  
+  // ===== CONFIGURAÇÃO =====
+  window.renderConfig = function() {
+    const profDiv = document.getElementById('proficiencyConfig');
+    profDiv.innerHTML = appState.proficiency.map((p, i) => `<div class="flex items-center gap-3 flex-wrap"><input type="color" value="${p.color}" class="w-8 h-8 rounded cursor-pointer" id="profColor${i}"><input type="text" value="${p.label}" class="px-2 py-1 border rounded text-sm w-32" id="profLabel${i}"><input type="number" value="${p.min}" class="px-2 py-1 border rounded text-sm w-16" id="profMin${i}" step="0.01"><span class="text-gray-400">até</span><input type="number" value="${p.max}" class="px-2 py-1 border rounded text-sm w-16" id="profMax${i}" step="0.01"><span class="text-xs text-gray-400">%</span></div>`).join('');
+    window.updateConfigPesos();
+  };
+  
+  window.updateConfigPesos = function() {
+    const serie = document.getElementById('configSerie')?.value;
+    const bimestre = document.getElementById('configBimestre')?.value;
+    const disciplina = document.getElementById('configDisciplina')?.value;
+    const grid = document.getElementById('pesosConfigGrid');
+    if (!serie || !bimestre || !disciplina) { 
+      grid.innerHTML = '<div class="col-span-full text-center text-gray-400 p-4">Selecione série, bimestre e disciplina</div>'; 
+      return; 
+    }
+    const chave = `${serie}_${bimestre}_${disciplina}`;
+    const pesos = appState.pesosPorTurma[chave] || Array(26).fill(1);
+    grid.innerHTML = pesos.map((p, i) => `<div><label class="text-xs text-gray-500 block">Q${i+1}</label><input type="number" value="${p}" id="pesoConfig${i}" class="w-full p-1 border rounded text-sm" min="1"></div>`).join('');
+  };
+  
+  window.savePesosConfig = async function() {
+    const serie = document.getElementById('configSerie')?.value;
+    const bimestre = document.getElementById('configBimestre')?.value;
+    const disciplina = document.getElementById('configDisciplina')?.value;
+    if (!serie || !bimestre || !disciplina) { 
+      showToast('Selecione série, bimestre e disciplina', true); 
+      return; 
+    }
+    const novosPesos = Array(26).fill().map((_, i) => { 
+      const el = document.getElementById(`pesoConfig${i}`); 
+      return el ? (parseFloat(el.value) || 1) : 1; 
+    });
+    const chave = `${serie}_${bimestre}_${disciplina}`;
+    appState.pesosPorTurma[chave] = novosPesos;
+    await saveState();
+    showToast(`✓ Pesos salvos para ${serie} - ${bimestre} - ${disciplina}. Aplicado a todas turmas desta série!`);
+  };
+  
+  window.saveProfConfig = async function() {
+    const proficiency = [];
+    for (let i = 0; i < appState.proficiency.length; i++) {
+      const color = document.getElementById('profColor' + i).value;
+      const label = document.getElementById('profLabel' + i).value.trim();
+      const min = parseFloat(document.getElementById('profMin' + i).value);
+      const max = parseFloat(document.getElementById('profMax' + i).value);
+      if (!label || isNaN(min) || isNaN(max)) { showToast('Preencha todos os campos corretamente!', true); return; }
+      proficiency.push({ label, min, max, color });
+    }
+    appState.proficiency = proficiency;
+    await saveState();
+    showToast('Níveis de proficiência salvos na nuvem!');
+  };
+  
+  window.alterarSenha = async function() {
+    const senhaAtual = document.getElementById('senhaAtual').value;
+    const senhaNova = document.getElementById('senhaNova').value;
+    const senhaConfirm = document.getElementById('senhaConfirm').value;
+    if (senhaAtual !== appState.senhaAcesso) { showToast('Senha atual incorreta!', true); return; }
+    if (senhaNova !== senhaConfirm) { showToast('As novas senhas não coincidem!', true); return; }
+    if (senhaNova.length < 4) { showToast('A nova senha deve ter pelo menos 4 caracteres!', true); return; }
+    appState.senhaAcesso = senhaNova;
+    await saveState();
+    showToast('✓ Senha alterada e salva na nuvem!');
+    document.getElementById('senhaAtual').value = '';
+    document.getElementById('senhaNova').value = '';
+    document.getElementById('senhaConfirm').value = '';
+  };
+  
+  // ===== NAVEGAÇÃO =====
+  window.navigate = function(page) {
+    document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+    document.getElementById('page-' + page).classList.remove('hidden');
+    document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+    const btn = document.querySelector(`[data-nav="${page}"]`);
+    if (btn) btn.classList.add('active');
+    setTimeout(() => {
+      if (page === 'dashboard') window.renderDashboard();
+      if (page === 'turmas') window.renderTurmas();
+      if (page === 'relatorios') window.renderRelatorios();
+      if (page === 'config') window.renderConfig();
+    }, 100);
+  };
+  
+  window.attemptLogin = function() {
+    const pass = document.getElementById('loginPass').value;
+    if (pass === appState.senhaAcesso) {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      window.navigate('dashboard');
+    } else {
+      document.getElementById('loginError').classList.remove('hidden');
+    }
+  };
+  
+  window.logout = function() {
+    document.getElementById('mainApp').classList.add('hidden');
+    document.getElementById('loginScreen').classList.remove('hidden');
+    document.getElementById('loginPass').value = '';
+    document.getElementById('loginError').classList.add('hidden');
+  };
+  
+  // ===== INICIAR =====
+  document.getElementById('loginPass').addEventListener('keydown', e => { if(e.key==='Enter') window.attemptLogin(); });
+  carregarTodosDados();
+</script>
+</body>
+</html>
